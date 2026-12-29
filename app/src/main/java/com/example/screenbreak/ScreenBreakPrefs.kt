@@ -30,6 +30,11 @@ class ScreenBreakPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_STRICT_LOCK, true)
         set(value) = prefs.edit().putBoolean(KEY_STRICT_LOCK, value).apply()
 
+    /** 是否允许在强行息屏期间使用紧急模式减除休息时间 */
+    var allowEmergencyMode: Boolean
+        get() = prefs.getBoolean(KEY_ALLOW_EMERGENCY_MODE, true)
+        set(value) = prefs.edit().putBoolean(KEY_ALLOW_EMERGENCY_MODE, value).apply()
+
     /** 当前累计已亮屏使用时长（毫秒） */
     var accumulatedWorkMillis: Long
         get() = prefs.getLong(KEY_ACCUMULATED_WORK_MILLIS, 0L)
@@ -65,6 +70,7 @@ class ScreenBreakPrefs(context: Context) {
         private const val KEY_WORK_LIMIT_MINUTES = "work_limit_minutes"
         private const val KEY_BREAK_DURATION_MINUTES = "break_duration_minutes"
         private const val KEY_STRICT_LOCK = "strict_lock_during_break"
+        private const val KEY_ALLOW_EMERGENCY_MODE = "allow_emergency_mode"
         private const val KEY_ACCUMULATED_WORK_MILLIS = "accumulated_work_millis"
         private const val KEY_LAST_SCREEN_OFF_MILLIS = "last_screen_off_millis"
         private const val KEY_IS_IN_BREAK = "is_in_break"

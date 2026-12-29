@@ -87,6 +87,7 @@ class MainActivity : AppCompatActivity() {
         binding.etWorkMinutes.setText(prefs.workLimitMinutes.toString())
         binding.etBreakMinutes.setText(prefs.breakDurationMinutes.toString())
         binding.switchStrictLock.isChecked = prefs.strictLockDuringBreak
+        binding.switchAllowEmergency.isChecked = prefs.allowEmergencyMode
     }
 
     private fun setupListeners() {
@@ -138,6 +139,10 @@ class MainActivity : AppCompatActivity() {
             prefs.strictLockDuringBreak = isChecked
         }
 
+        binding.switchAllowEmergency.setOnCheckedChangeListener { _, isChecked ->
+            prefs.allowEmergencyMode = isChecked
+        }
+
         binding.btnGrantAdmin.setOnClickListener { requestDeviceAdmin() }
         binding.btnGrantNotification.setOnClickListener { requestNotificationPermission() }
         binding.btnGrantOverlay.setOnClickListener { requestOverlayPermission() }
@@ -153,6 +158,7 @@ class MainActivity : AppCompatActivity() {
         prefs.workLimitMinutes = workMin
         prefs.breakDurationMinutes = breakMin
         prefs.strictLockDuringBreak = binding.switchStrictLock.isChecked
+        prefs.allowEmergencyMode = binding.switchAllowEmergency.isChecked
 
         binding.etWorkMinutes.setText(workMin.toString())
         binding.etBreakMinutes.setText(breakMin.toString())

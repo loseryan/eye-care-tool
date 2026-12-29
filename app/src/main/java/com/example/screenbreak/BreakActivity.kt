@@ -8,6 +8,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -28,8 +30,16 @@ class BreakActivity : AppCompatActivity() {
 
     private val breakEndedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == ScreenBreakService.ACTION_BREAK_ENDED) {
-                finish()
+            when (intent.action) {
+                ScreenBreakService.ACTION_BREAK_ENDED -> finish()
+                ScreenBreakService.ACTION_STATUS_UPDATED -> {
+                    val remaining = prefs.breakEndTimeMillis - System.currentTimeMillis()
+                    if (!prefs.isInBreak || remaining <= 0L) {
+                        finish()
+                    } else {
+                        binding.tvCountdown.text = ScreenBreakService.formatDuration(remaining)
+                    }
+                }
             }
         }
     }
@@ -64,14 +74,20 @@ class BreakActivity : AppCompatActivity() {
             }
         })
 
+        binding.btnEmergencyUnlock.visibility =
+            if (prefs.allowEmergencyMode) View.VISIBLE else View.GONE
         binding.btnEmergencyUnlock.setOnClickListener {
-            showEmergencyUnlockDialog()
+            showEmergencyModeDialog()
         }
 
+        val filter = IntentFilter().apply {
+            addAction(ScreenBreakService.ACTION_BREAK_ENDED)
+            addAction(ScreenBreakService.ACTION_STATUS_UPDATED)
+        }
         ContextCompat.registerReceiver(
             this,
             breakEndedReceiver,
-            IntentFilter(ScreenBreakService.ACTION_BREAK_ENDED),
+            filter,
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         isReceiverRegistered = true
@@ -101,15 +117,36 @@ class BreakActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun showEmergencyUnlockDialog() {
+    private fun showEmergencyModeDialog() {
+        val options = arrayOf(
+            getString(R.string.emergency_reduce_1_min),
+            getString(R.string.emergency_reduce_3_min),
+            getString(R.string.emergency_reduce_5_min),
+            getString(R.string.emergency_end_now)
+        )
         AlertDialog.Builder(this)
-            .setTitle(R.string.emergency_unlock_title)
-            .setMessage(R.string.emergency_unlock_message)
-            .setPositiveButton(R.string.emergency_unlock_confirm) { _, _ ->
-                ScreenBreakService.emergencyUnlock(this)
-                finish()
+            .setTitle(R.string.emergency_mode_title)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> reduceBreak(1)
+                    1 -> reduceBreak(3)
+                    2 -> reduceBreak(5)
+                    3 -> {
+                        ScreenBreakService.emergencyUnlock(this)
+                        finish()
+                    }
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun reduceBreak(minutes: Int) {
+        ScreenBreakService.reduceBreakTime(this, minutes)
+        Toast.makeText(
+            this,
+            getString(R.string.emergency_reduced_toast, minutes),
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }

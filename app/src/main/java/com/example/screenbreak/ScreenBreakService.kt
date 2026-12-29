@@ -98,6 +98,19 @@ class ScreenBreakService : Service() {
                 updateNotification()
                 sendStatusBroadcast()
             }
+            ACTION_REDUCE_BREAK -> {
+                val reduceMinutes = intent.getIntExtra(EXTRA_REDUCE_MINUTES, 0)
+                if (prefs.isInBreak && reduceMinutes > 0) {
+                    val newEnd = prefs.breakEndTimeMillis - reduceMinutes * 60_000L
+                    if (newEnd <= System.currentTimeMillis()) {
+                        endBreak()
+                    } else {
+                        prefs.breakEndTimeMillis = newEnd
+                        updateNotification()
+                        sendStatusBroadcast()
+                    }
+                }
+            }
             ACTION_TRIGGER_TEST_BREAK -> {
                 prefs.isEnabled = true
                 startForeground(NOTIFICATION_ID, buildNotification())
@@ -354,7 +367,9 @@ class ScreenBreakService : Service() {
         const val ACTION_STOP = "com.example.screenbreak.ACTION_STOP"
         const val ACTION_RESET_TIMER = "com.example.screenbreak.ACTION_RESET_TIMER"
         const val ACTION_EMERGENCY_UNLOCK = "com.example.screenbreak.ACTION_EMERGENCY_UNLOCK"
+        const val ACTION_REDUCE_BREAK = "com.example.screenbreak.ACTION_REDUCE_BREAK"
         const val ACTION_TRIGGER_TEST_BREAK = "com.example.screenbreak.ACTION_TRIGGER_TEST_BREAK"
+        const val EXTRA_REDUCE_MINUTES = "extra_reduce_minutes"
 
         const val ACTION_STATUS_UPDATED = "com.example.screenbreak.ACTION_STATUS_UPDATED"
         const val ACTION_BREAK_ENDED = "com.example.screenbreak.ACTION_BREAK_ENDED"
@@ -383,6 +398,14 @@ class ScreenBreakService : Service() {
         fun emergencyUnlock(context: Context) {
             val intent = Intent(context, ScreenBreakService::class.java).apply {
                 action = ACTION_EMERGENCY_UNLOCK
+            }
+            context.startService(intent)
+        }
+
+        fun reduceBreakTime(context: Context, minutes: Int) {
+            val intent = Intent(context, ScreenBreakService::class.java).apply {
+                action = ACTION_REDUCE_BREAK
+                putExtra(EXTRA_REDUCE_MINUTES, minutes)
             }
             context.startService(intent)
         }

@@ -343,6 +343,14 @@
                     android:checked="true"
                     android:text="@string/switch_strict_lock" />
 
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchAllowEmergency"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:checked="true"
+                    android:text="@string/switch_allow_emergency" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveSettings"
                     style="@style/Widget.Material3.Button.TonalButton"

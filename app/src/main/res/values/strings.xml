@@ -46,6 +46,7 @@
     <string name="hint_work_minutes">连续看手机上限（分钟，默认 60）</string>
     <string name="hint_break_minutes">息屏休息时长（分钟，默认 10）</string>
     <string name="switch_strict_lock">休息期间若点亮屏幕，2.5 秒后自动再次息屏</string>
+    <string name="switch_allow_emergency">允许休息期间使用紧急模式（可减除本次息屏时间）</string>
 
     <string name="need_device_admin_first">请先授予“设备管理器”权限，否则无法自动息屏</string>
     <string name="settings_saved">设置已保存</string>
@@ -53,8 +54,11 @@
 
     <string name="break_title">该休息一下了</string>
     <string name="break_subtitle">已经连续看手机达到设定时间，请远眺放松眼睛、活动颈椎。</string>
-    <string name="btn_emergency_unlock">紧急解锁</string>
-    <string name="emergency_unlock_title">确认紧急解锁？</string>
-    <string name="emergency_unlock_message">提前结束本次休息并清零计时，确定要继续使用手机吗？</string>
-    <string name="emergency_unlock_confirm">确认解锁</string>
+    <string name="btn_emergency_unlock">紧急模式</string>
+    <string name="emergency_mode_title">紧急模式（减除本次息屏时间）</string>
+    <string name="emergency_reduce_1_min">减除 1 分钟休息时间</string>
+    <string name="emergency_reduce_3_min">减除 3 分钟休息时间</string>
+    <string name="emergency_reduce_5_min">减除 5 分钟休息时间</string>
+    <string name="emergency_end_now">直接结束本次休息</string>
+    <string name="emergency_reduced_toast">已减除 %1$d 分钟休息时间</string>
 </resources>
