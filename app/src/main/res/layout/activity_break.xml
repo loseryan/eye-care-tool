@@ -1,47 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/break_bg"
+    android:background="@drawable/bg_break_gradient"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="32dp">
+    android:padding="28dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/break_title"
-        android:textColor="#E2F2EC"
-        android:textSize="28sp"
+        android:textColor="#E8F6F0"
+        android:textSize="26sp"
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/tvBreakQuote"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:gravity="center"
+        android:lineSpacingExtra="4dp"
         android:text="@string/break_subtitle"
-        android:textColor="#9BB8AE"
-        android:textSize="15sp" />
+        android:textColor="#9EC2B5"
+        android:textSize="14sp" />
 
-    <TextView
-        android:id="@+id/tvCountdown"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="40dp"
-        android:fontFamily="monospace"
-        android:text="10:00"
-        android:textColor="#6EE7B7"
-        android:textSize="64sp"
-        android:textStyle="bold" />
+    <FrameLayout
+        android:layout_width="236dp"
+        android:layout_height="236dp"
+        android:layout_marginTop="36dp">
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progressBreakRing"
+            android:layout_width="236dp"
+            android:layout_height="236dp"
+            android:layout_gravity="center"
+            app:indicatorColor="#6EE7B7"
+            app:indicatorSize="228dp"
+            app:trackColor="#1C3D32"
+            app:trackCornerRadius="8dp"
+            app:trackThickness="10dp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/break_ring_label"
+                android:textColor="#88B2A2"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvCountdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="monospace"
+                android:text="10:00"
+                android:textColor="#6EE7B7"
+                android:textSize="48sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnEmergencyUnlock"
         style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="56dp"
+        android:layout_marginTop="48dp"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
         android:text="@string/btn_emergency_unlock"
-        android:textColor="#9BB8AE" />
+        android:textColor="#A7C9BC"
+        app:cornerRadius="24dp"
+        app:strokeColor="#3A6355" />
 
 </LinearLayout>

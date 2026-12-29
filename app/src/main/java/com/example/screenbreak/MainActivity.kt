@@ -86,8 +86,29 @@ class MainActivity : AppCompatActivity() {
     private fun setupInputs() {
         binding.etWorkMinutes.setText(prefs.workLimitMinutes.toString())
         binding.etBreakMinutes.setText(prefs.breakDurationMinutes.toString())
+        binding.switchPreBreakReminder.isChecked = prefs.preBreakReminderEnabled
         binding.switchStrictLock.isChecked = prefs.strictLockDuringBreak
         binding.switchAllowEmergency.isChecked = prefs.allowEmergencyMode
+        syncPresetChipSelection(prefs.workLimitMinutes, prefs.breakDurationMinutes)
+    }
+
+    private fun syncPresetChipSelection(workMin: Int, breakMin: Int) {
+        when {
+            workMin == 25 && breakMin == 5 -> binding.chipPreset25.isChecked = true
+            workMin == 45 && breakMin == 10 -> binding.chipPreset45.isChecked = true
+            workMin == 60 && breakMin == 10 -> binding.chipPreset60.isChecked = true
+            workMin == 90 && breakMin == 15 -> binding.chipPreset90.isChecked = true
+            else -> binding.chipGroupPresets.clearCheck()
+        }
+    }
+
+    private fun applyPreset(workMin: Int, breakMin: Int) {
+        binding.etWorkMinutes.setText(workMin.toString())
+        binding.etBreakMinutes.setText(breakMin.toString())
+        prefs.workLimitMinutes = workMin
+        prefs.breakDurationMinutes = breakMin
+        refreshServiceStatus()
+        Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
     }
 
     private fun setupListeners() {
@@ -135,6 +156,15 @@ class MainActivity : AppCompatActivity() {
             ScreenBreakService.triggerTestBreak(this)
         }
 
+        binding.chipPreset25.setOnClickListener { applyPreset(25, 5) }
+        binding.chipPreset45.setOnClickListener { applyPreset(45, 10) }
+        binding.chipPreset60.setOnClickListener { applyPreset(60, 10) }
+        binding.chipPreset90.setOnClickListener { applyPreset(90, 15) }
+
+        binding.switchPreBreakReminder.setOnCheckedChangeListener { _, isChecked ->
+            prefs.preBreakReminderEnabled = isChecked
+        }
+
         binding.switchStrictLock.setOnCheckedChangeListener { _, isChecked ->
             prefs.strictLockDuringBreak = isChecked
         }
@@ -157,14 +187,18 @@ class MainActivity : AppCompatActivity() {
 
         prefs.workLimitMinutes = workMin
         prefs.breakDurationMinutes = breakMin
+        prefs.preBreakReminderEnabled = binding.switchPreBreakReminder.isChecked
         prefs.strictLockDuringBreak = binding.switchStrictLock.isChecked
         prefs.allowEmergencyMode = binding.switchAllowEmergency.isChecked
 
         binding.etWorkMinutes.setText(workMin.toString())
         binding.etBreakMinutes.setText(breakMin.toString())
+        syncPresetChipSelection(workMin, breakMin)
     }
 
     private fun refreshServiceStatus() {
+        refreshTodayStats()
+
         val enabled = prefs.isEnabled
         if (enabled) {
             binding.btnToggleService.text = getString(R.string.btn_stop_service)
@@ -174,36 +208,52 @@ class MainActivity : AppCompatActivity() {
 
         if (!enabled) {
             binding.tvStatusTitle.text = getString(R.string.status_stopped)
+            binding.tvTimerMain.text = String.format(
+                java.util.Locale.getDefault(),
+                "%02d:00",
+                prefs.workLimitMinutes
+            )
             binding.tvStatusDetail.text = getString(
                 R.string.status_stopped_detail,
                 prefs.workLimitMinutes,
                 prefs.breakDurationMinutes
             )
+            binding.progressWork.max = 100
             binding.progressWork.progress = 0
             return
         }
 
         if (prefs.isInBreak) {
             val remainingMs = (prefs.breakEndTimeMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+            val totalBreakMs = (prefs.breakDurationMinutes * 60_000L).coerceAtLeast(1L)
             binding.tvStatusTitle.text = getString(R.string.status_breaking)
-            binding.tvStatusDetail.text = getString(
-                R.string.status_breaking_detail,
-                ScreenBreakService.formatDuration(remainingMs)
-            )
+            binding.tvTimerMain.text = ScreenBreakService.formatDuration(remainingMs)
+            binding.tvStatusDetail.text = getString(R.string.status_breaking_detail)
             binding.progressWork.max = 100
-            binding.progressWork.progress = 100
+            binding.progressWork.progress = ((remainingMs * 100L) / totalBreakMs).toInt().coerceIn(0, 100)
         } else {
             val usedMs = prefs.accumulatedWorkMillis
             val limitMs = (prefs.workLimitMinutes * 60_000L).coerceAtLeast(1L)
+            val remainingMs = (limitMs - usedMs).coerceAtLeast(0L)
             binding.tvStatusTitle.text = getString(R.string.status_monitoring)
+            binding.tvTimerMain.text = ScreenBreakService.formatDuration(remainingMs)
             binding.tvStatusDetail.text = getString(
                 R.string.status_monitoring_detail,
-                ScreenBreakService.formatDuration(usedMs),
-                ScreenBreakService.formatDuration(limitMs)
+                ScreenBreakService.formatDuration(limitMs),
+                prefs.breakDurationMinutes
             )
             binding.progressWork.max = 100
             binding.progressWork.progress = ((usedMs * 100L) / limitMs).toInt().coerceIn(0, 100)
         }
+    }
+
+    private fun refreshTodayStats() {
+        val totalMinutes = (prefs.todayUsageMillis / 60_000L).toInt()
+        val hours = totalMinutes / 60
+        val mins = totalMinutes % 60
+        binding.tvTodayUsage.text = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
+        binding.tvTodayBreaks.text = getString(R.string.stat_count_unit, prefs.todayBreakCount)
+        binding.tvTodayEmergency.text = getString(R.string.stat_count_unit, prefs.todayEmergencyCount)
     }
 
     private fun refreshPermissionStatus() {

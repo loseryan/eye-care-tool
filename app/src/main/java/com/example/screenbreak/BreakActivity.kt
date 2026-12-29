@@ -37,7 +37,7 @@ class BreakActivity : AppCompatActivity() {
                     if (!prefs.isInBreak || remaining <= 0L) {
                         finish()
                     } else {
-                        binding.tvCountdown.text = ScreenBreakService.formatDuration(remaining)
+                        updateCountdownUi(remaining)
                     }
                 }
             }
@@ -51,7 +51,7 @@ class BreakActivity : AppCompatActivity() {
                 finish()
                 return
             }
-            binding.tvCountdown.text = ScreenBreakService.formatDuration(remaining)
+            updateCountdownUi(remaining)
             handler.postDelayed(this, 500L)
         }
     }
@@ -73,6 +73,8 @@ class BreakActivity : AppCompatActivity() {
                 // 休息期间禁止直接返回退出
             }
         })
+
+        binding.tvBreakQuote.text = BREAK_QUOTES.random()
 
         binding.btnEmergencyUnlock.visibility =
             if (prefs.allowEmergencyMode) View.VISIBLE else View.GONE
@@ -141,6 +143,14 @@ class BreakActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun updateCountdownUi(remainingMs: Long) {
+        binding.tvCountdown.text = ScreenBreakService.formatDuration(remainingMs)
+        val totalMs = (prefs.breakDurationMinutes * 60_000L).coerceAtLeast(1L)
+        binding.progressBreakRing.max = 100
+        binding.progressBreakRing.progress =
+            ((remainingMs * 100L) / totalMs).toInt().coerceIn(0, 100)
+    }
+
     private fun reduceBreak(minutes: Int) {
         ScreenBreakService.reduceBreakTime(this, minutes)
         Toast.makeText(
@@ -148,5 +158,14 @@ class BreakActivity : AppCompatActivity() {
             getString(R.string.emergency_reduced_toast, minutes),
             Toast.LENGTH_SHORT
         ).show()
+    }
+
+    companion object {
+        private val BREAK_QUOTES = listOf(
+            "远眺 6 米外景物 20 秒，让睫状肌彻底放松。",
+            "放下手机，站起来喝口温水、活动一下肩颈。",
+            "闭目养神几分钟，好视力比一条信息更重要。",
+            "深呼吸，让大脑从信息流中抽离片刻。"
+        )
     }
 }

@@ -93,6 +93,7 @@ class ScreenBreakService : Service() {
             }
             ACTION_EMERGENCY_UNLOCK -> {
                 handler.removeCallbacks(relockRunnable)
+                prefs.todayEmergencyCount = prefs.todayEmergencyCount + 1
                 prefs.resetCycle()
                 sendBreakEndedBroadcast()
                 updateNotification()
@@ -101,9 +102,10 @@ class ScreenBreakService : Service() {
             ACTION_REDUCE_BREAK -> {
                 val reduceMinutes = intent.getIntExtra(EXTRA_REDUCE_MINUTES, 0)
                 if (prefs.isInBreak && reduceMinutes > 0) {
+                    prefs.todayEmergencyCount = prefs.todayEmergencyCount + 1
                     val newEnd = prefs.breakEndTimeMillis - reduceMinutes * 60_000L
                     if (newEnd <= System.currentTimeMillis()) {
-                        endBreak()
+                        endBreak(completedNaturally = false)
                     } else {
                         prefs.breakEndTimeMillis = newEnd
                         updateNotification()
@@ -203,13 +205,25 @@ class ScreenBreakService : Service() {
 
         if (prefs.isInBreak) {
             if (nowWall >= prefs.breakEndTimeMillis) {
-                endBreak()
+                endBreak(completedNaturally = true)
             }
         } else {
             if (powerManager.isInteractive) {
                 val updated = prefs.accumulatedWorkMillis + delta
                 prefs.accumulatedWorkMillis = updated
+                prefs.todayUsageMillis = prefs.todayUsageMillis + delta
+
                 val limitMillis = prefs.workLimitMinutes * 60_000L
+                val remainingMillis = limitMillis - updated
+                if (prefs.preBreakReminderEnabled &&
+                    prefs.workLimitMinutes >= 2 &&
+                    !prefs.hasSentPreBreakReminder &&
+                    remainingMillis in 1L..60_000L
+                ) {
+                    prefs.hasSentPreBreakReminder = true
+                    sendPreBreakReminderNotification()
+                }
+
                 if (updated >= limitMillis) {
                     startBreak()
                     return
@@ -234,6 +248,8 @@ class ScreenBreakService : Service() {
         prefs.breakEndTimeMillis = now + breakDurationMillis
         prefs.accumulatedWorkMillis = 0L
         prefs.lastScreenOffMillis = 0L
+        prefs.hasSentPreBreakReminder = false
+        notificationManager.cancel(REMINDER_NOTIFICATION_ID)
 
         launchBreakActivity()
         lockScreenNow()
@@ -241,12 +257,16 @@ class ScreenBreakService : Service() {
         sendStatusBroadcast()
     }
 
-    private fun endBreak() {
+    private fun endBreak(completedNaturally: Boolean = true) {
         handler.removeCallbacks(relockRunnable)
+        if (completedNaturally) {
+            prefs.todayBreakCount = prefs.todayBreakCount + 1
+        }
         prefs.isInBreak = false
         prefs.breakEndTimeMillis = 0L
         prefs.accumulatedWorkMillis = 0L
         prefs.lastScreenOffMillis = 0L
+        prefs.hasSentPreBreakReminder = false
 
         sendBreakEndedBroadcast()
         updateNotification()
@@ -294,7 +314,27 @@ class ScreenBreakService : Service() {
                 setShowBadge(false)
             }
             notificationManager.createNotificationChannel(channel)
+
+            val reminderChannel = NotificationChannel(
+                REMINDER_CHANNEL_ID,
+                getString(R.string.reminder_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = getString(R.string.reminder_channel_desc)
+            }
+            notificationManager.createNotificationChannel(reminderChannel)
         }
+    }
+
+    private fun sendPreBreakReminderNotification() {
+        val notification = NotificationCompat.Builder(this, REMINDER_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(getString(R.string.pre_break_notif_title))
+            .setContentText(getString(R.string.pre_break_notif_text))
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        notificationManager.notify(REMINDER_NOTIFICATION_ID, notification)
     }
 
     private fun updateNotification() {
@@ -359,7 +399,9 @@ class ScreenBreakService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "screen_break_channel"
+        private const val REMINDER_CHANNEL_ID = "screen_break_reminder_channel"
         private const val NOTIFICATION_ID = 1001
+        private const val REMINDER_NOTIFICATION_ID = 1002
         private const val TICK_INTERVAL_MS = 1000L
         private const val RELOCK_DELAY_MS = 2500L
 
